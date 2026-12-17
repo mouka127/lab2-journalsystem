@@ -1,5 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
-import { annotateImage, imageFileUrl, listImages, uploadImage } from '../api';
+import { annotateImage, listImages, loadImageObjectUrl, uploadImage } from '../api';
+
+function AuthImage({ id, version }) {
+    const [src, setSrc] = useState('');
+
+    useEffect(function () {
+        let cancelled = false;
+        let objectUrl = '';
+        loadImageObjectUrl(id)
+            .then(function (url) {
+                if (cancelled) {
+                    URL.revokeObjectURL(url);
+                    return;
+                }
+                objectUrl = url;
+                setSrc(url);
+            })
+            .catch(function () {});
+        return function () {
+            cancelled = true;
+            if (objectUrl !== '') {
+                URL.revokeObjectURL(objectUrl);
+            }
+        };
+    }, [id, version]);
+
+    if (src === '') {
+        return null;
+    }
+    return <img src={src} alt="Journalbild" />;
+}
 
 export default function ImagePanel({ patientId, practitionerId, canEdit }) {
     const canvasRef = useRef(null);
@@ -31,12 +61,29 @@ export default function ImagePanel({ patientId, practitionerId, canEdit }) {
         if (selectedId === '') {
             return;
         }
-        const img = new Image();
-        img.onload = function () {
-            imageRef.current = img;
-            paint(img, strokes, texts);
+        let cancelled = false;
+        let objectUrl = '';
+        loadImageObjectUrl(selectedId)
+            .then(function (url) {
+                if (cancelled) {
+                    URL.revokeObjectURL(url);
+                    return;
+                }
+                objectUrl = url;
+                const img = new Image();
+                img.onload = function () {
+                    imageRef.current = img;
+                    paint(img, strokes, texts);
+                };
+                img.src = url;
+            })
+            .catch(function () { setInfo('Kunde inte hämta bilden'); });
+        return function () {
+            cancelled = true;
+            if (objectUrl !== '') {
+                URL.revokeObjectURL(objectUrl);
+            }
         };
-        img.src = imageFileUrl(selectedId) + '?v=' + version;
     }, [selectedId, version]);
 
     function paint(img, nextStrokes, nextTexts) {
@@ -196,7 +243,7 @@ export default function ImagePanel({ patientId, practitionerId, canEdit }) {
             }
             thumbs.push(
                 <button type="button" className={buttonClass} key={image.id} onClick={function () { selectImage(image.id); }}>
-                    <img src={imageFileUrl(image.id) + '?v=' + version} alt="Journalbild" />
+                    <AuthImage id={image.id} version={version} />
                 </button>
             );
         }

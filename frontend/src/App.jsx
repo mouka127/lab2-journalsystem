@@ -1,60 +1,35 @@
-import { useState } from 'react';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
 import DoctorPage from './pages/DoctorPage';
 import PatientPage from './pages/PatientPage';
+import keycloak from './keycloak';
+
+function currentUser() {
+    const parsed = keycloak.tokenParsed || {};
+    const roles = parsed.realm_access && parsed.realm_access.roles ? parsed.realm_access.roles : [];
+    let role = 'PATIENT';
+    if (roles.includes('DOCTOR')) {
+        role = 'DOCTOR';
+    } else if (roles.includes('STAFF')) {
+        role = 'STAFF';
+    }
+    return {
+        firstName: parsed.given_name || parsed.preferred_username || '',
+        role: role,
+        userId: Number(parsed.userId || 0),
+        patientId: Number(parsed.patientId || 0),
+        practitionerId: Number(parsed.practitionerId || 0),
+    };
+}
 
 export default function App() {
-  let startUser = null;
-  try {
-    const saved = localStorage.getItem('user');
-    if (saved !== null) {
-      startUser = JSON.parse(saved);
+    const user = currentUser();
+
+    function logout() {
+        keycloak.logout({ redirectUri: window.location.origin });
     }
-  } catch (err) {
-    localStorage.removeItem('user');
-    startUser = null;
-  }
 
-  let startPage = 'login';
-  if (startUser !== null) {
-    startPage = 'home';
-  }
+    if (user.role === 'DOCTOR' || user.role === 'STAFF') {
+        return <DoctorPage user={user} onLogout={logout} />;
+    }
 
-  const [user, setUser] = useState(startUser);
-  const [page, setPage] = useState(startPage);
-
-  function handleLogin(loginDto) {
-    localStorage.setItem('user', JSON.stringify(loginDto));
-    setUser(loginDto);
-    setPage('home');
-  }
-
-  function logout() {
-    localStorage.removeItem('user');
-    setUser(null);
-    setPage('login');
-  }
-
-  function goToRegister() {
-    setPage('register');
-  }
-
-  function goToLogin() {
-    setPage('login');
-  }
-
-  if (page === 'login') {
-    return <LoginPage onLogin={handleLogin} goRegister={goToRegister} />;
-  }
-
-  if (page === 'register') {
-    return <RegisterPage goLogin={goToLogin} />;
-  }
-
-  if (user.role === 'DOCTOR' || user.role === 'STAFF') {
-    return <DoctorPage user={user} onLogout={logout} />;
-  }
-
-  return <PatientPage user={user} onLogout={logout} />;
+    return <PatientPage user={user} onLogout={logout} />;
 }

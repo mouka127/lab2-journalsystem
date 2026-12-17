@@ -1,9 +1,15 @@
+import keycloak from './keycloak';
+
 const API = '/api';
+
+function authHeaders(extra) {
+    return Object.assign({ Authorization: 'Bearer ' + keycloak.token }, extra);
+}
 
 async function post(path, body) {
     const res = await fetch(API + path, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(body),
     });
 
@@ -19,7 +25,7 @@ async function post(path, body) {
 }
 
 async function get(path) {
-    const res = await fetch(API + path);
+    const res = await fetch(API + path, { headers: authHeaders() });
     if (!res.ok) {
         throw new Error('Request failed: ' + res.status);
     }
@@ -118,8 +124,12 @@ export function listImages(patientId) {
     return get('/images?patientId=' + patientId);
 }
 
-export function imageFileUrl(id) {
-    return API + '/images/' + id + '/file';
+export async function loadImageObjectUrl(id) {
+    const res = await fetch(API + '/images/' + id + '/file', { headers: authHeaders() });
+    if (!res.ok) {
+        throw new Error('Request failed: ' + res.status);
+    }
+    return URL.createObjectURL(await res.blob());
 }
 
 export async function uploadImage(file, patientId, practitionerId, encounterId) {
@@ -130,7 +140,7 @@ export async function uploadImage(file, patientId, practitionerId, encounterId) 
     if (encounterId !== undefined && encounterId !== null && encounterId !== '') {
         body.append('encounterId', String(encounterId));
     }
-    const res = await fetch(API + '/images', { method: 'POST', body: body });
+    const res = await fetch(API + '/images', { method: 'POST', headers: authHeaders(), body: body });
     if (!res.ok) {
         throw new Error('Request failed: ' + res.status);
     }

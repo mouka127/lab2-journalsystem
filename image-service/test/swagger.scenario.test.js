@@ -8,6 +8,7 @@ import sharp from 'sharp';
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'image-swagger-'));
 process.env.DATA_DIR = dataDir;
+process.env.AUTH_DISABLED = 'true';
 
 const userStub = http.createServer(function (req, res) {
     if (req.url === '/api/patients/3' || req.url === '/api/practitioners/9') {
