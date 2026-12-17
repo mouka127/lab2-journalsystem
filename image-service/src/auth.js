@@ -1,7 +1,8 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
+const issuer = process.env.KEYCLOAK_ISSUER || 'http://localhost:8180/realms/journal';
 const keys = createRemoteJWKSet(new URL(
-    'http://localhost:8180/realms/journal/protocol/openid-connect/certs'
+    process.env.KEYCLOAK_JWKS_URI || (issuer + '/protocol/openid-connect/certs')
 ));
 
 function hasRole(roles, name) {
@@ -21,7 +22,7 @@ export async function requireAuth(req, res, next) {
     }
     try {
         const checked = await jwtVerify(token, keys, {
-            issuer: 'http://localhost:8180/realms/journal',
+            issuer: issuer,
         });
         const roles = checked.payload.realm_access?.roles ?? [];
         const reader = hasRole(roles, 'PATIENT') || hasRole(roles, 'DOCTOR') || hasRole(roles, 'STAFF');

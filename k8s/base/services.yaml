@@ -38,6 +38,10 @@ spec:
                   key: MYSQL_PASSWORD
             - name: CLINICAL_SERVICE_URL
               value: http://clinical-service:8080
+            - name: KEYCLOAK_ISSUER
+              value: http://localhost:8180/realms/journal
+            - name: KEYCLOAK_JWKS_URI
+              value: http://host.docker.internal:8180/realms/journal/protocol/openid-connect/certs
           resources:
             requests:
               memory: 384Mi
@@ -97,6 +101,10 @@ spec:
                   key: MYSQL_PASSWORD
             - name: USER_SERVICE_URL
               value: http://user-service:8080
+            - name: KEYCLOAK_ISSUER
+              value: http://localhost:8180/realms/journal
+            - name: KEYCLOAK_JWKS_URI
+              value: http://host.docker.internal:8180/realms/journal/protocol/openid-connect/certs
           resources:
             requests:
               memory: 384Mi
@@ -156,6 +164,10 @@ spec:
                   key: MYSQL_PASSWORD
             - name: USER_SERVICE_URL
               value: http://user-service:8080
+            - name: KEYCLOAK_ISSUER
+              value: http://localhost:8180/realms/journal
+            - name: KEYCLOAK_JWKS_URI
+              value: http://host.docker.internal:8180/realms/journal/protocol/openid-connect/certs
           resources:
             requests:
               memory: 384Mi
@@ -213,6 +225,10 @@ spec:
               value: /data
             - name: USER_SERVICE_URL
               value: http://user-service:8080
+            - name: KEYCLOAK_ISSUER
+              value: http://localhost:8180/realms/journal
+            - name: KEYCLOAK_JWKS_URI
+              value: http://host.docker.internal:8180/realms/journal/protocol/openid-connect/certs
           volumeMounts:
             - name: images
               mountPath: /data
@@ -269,6 +285,10 @@ spec:
               value: http://user-service:8080
             - name: CLINICAL_SERVICE_URL
               value: http://clinical-service:8080
+            - name: KEYCLOAK_URL
+              value: http://host.docker.internal:8180/realms/journal
+            - name: KEYCLOAK_ISSUER
+              value: http://localhost:8180/realms/journal
           readinessProbe:
             httpGet:
               path: /health
