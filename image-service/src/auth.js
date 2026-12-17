@@ -4,7 +4,11 @@ const keys = createRemoteJWKSet(new URL(
     'http://localhost:8180/realms/journal/protocol/openid-connect/certs'
 ));
 
-export async function requireDoctor(req, res, next) {
+function hasRole(roles, name) {
+    return roles.includes(name);
+}
+
+export async function requireAuth(req, res, next) {
     if (process.env.AUTH_DISABLED === 'true') {
         next();
         return;
@@ -20,11 +24,17 @@ export async function requireDoctor(req, res, next) {
             issuer: 'http://localhost:8180/realms/journal',
         });
         const roles = checked.payload.realm_access?.roles ?? [];
-        if (!roles.includes('DOCTOR')) {
-            res.status(403).json({ error: 'Endast läkare' });
+        const reader = hasRole(roles, 'PATIENT') || hasRole(roles, 'DOCTOR') || hasRole(roles, 'STAFF');
+        const editor = hasRole(roles, 'DOCTOR') || hasRole(roles, 'STAFF');
+        if (req.method === 'GET' && reader) {
+            next();
             return;
         }
-        next();
+        if (req.method !== 'GET' && editor) {
+            next();
+            return;
+        }
+        res.status(403).json({ error: 'Behörighet saknas' });
     } catch (err) {
         res.status(401).json({ error: 'Ogiltig token' });
     }

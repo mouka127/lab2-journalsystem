@@ -5,7 +5,7 @@ import swaggerUi from 'swagger-ui-express';
 import apiExceptionHandler from './apiExceptionHandler.js';
 import imageController from './imageController.js';
 import * as imageRepository from './imageRepository.js';
-import { requireDoctor } from './auth.js';
+import { requireAuth } from './auth.js';
 
 const PORT = Number(process.env.PORT || 8080);
 const openApi = JSON.parse(readFileSync(new URL('./openapi.json', import.meta.url), 'utf8'));
@@ -33,7 +33,7 @@ export function createApp() {
     });
     app.use('/swagger', swaggerUi.serve, swaggerUi.setup(openApi));
 
-    app.use('/api/images', requireDoctor);
+    app.use('/api/images', requireAuth);
     app.use('/api/images', imageController);
     app.use(apiExceptionHandler);
     return app;
